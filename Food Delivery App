@@ -1,0 +1,227 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(FoodDeliveryApp());
+
+class FoodDeliveryApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Food Delivery App',
+      theme: ThemeData(
+        primarySwatch: Colors.orange,
+        visualDensity: VisualDensity.adaptivePlatformDensity,
+      ),
+      home: HomeScreen(),
+    );
+  }
+}
+
+class HomeScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Welcome to Food Delivery'),
+      ),
+      body: Center(
+        child: ElevatedButton(
+          child: Text('Browse Restaurants'),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => RestaurantListScreen()),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class RestaurantListScreen extends StatelessWidget {
+  final List<Restaurant> restaurants = [
+    Restaurant('Pasta Palace', 'Italian, Pasta', 4.5),
+    Restaurant('Sushi World', 'Japanese, Sushi', 4.7),
+    Restaurant('Burger Hub', 'Fast Food, Burgers', 4.3),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Restaurants'),
+      ),
+      body: ListView.builder(
+        itemCount: restaurants.length,
+        itemBuilder: (context, index) {
+          final restaurant = restaurants[index];
+          return ListTile(
+            leading: Icon(Icons.restaurant),
+            title: Text(restaurant.name),
+            subtitle: Text('${restaurant.cuisine} | Rating: ${restaurant.rating}'),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => MenuScreen(restaurant: restaurant),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class Restaurant {
+  final String name;
+  final String cuisine;
+  final double rating;
+
+  Restaurant(this.name, this.cuisine, this.rating);
+}
+
+class MenuScreen extends StatelessWidget {
+  final Restaurant restaurant;
+
+  final List<MenuItem> menuItems = [
+    MenuItem('Spaghetti Carbonara', 12.99),
+    MenuItem('Margherita Pizza', 10.99),
+    MenuItem('Lasagna', 13.49),
+  ];
+
+  MenuScreen({required this.restaurant});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${restaurant.name} Menu'),
+      ),
+      body: ListView.builder(
+        itemCount: menuItems.length,
+        itemBuilder: (context, index) {
+          final item = menuItems[index];
+          return ListTile(
+            title: Text(item.name),
+            trailing: Text('\$${item.price.toStringAsFixed(2)}'),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => OrderScreen(
+                    restaurant: restaurant,
+                    menuItem: item,
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class MenuItem {
+  final String name;
+  final double price;
+
+  MenuItem(this.name, this.price);
+}
+
+class OrderScreen extends StatefulWidget {
+  final Restaurant restaurant;
+  final MenuItem menuItem;
+
+  OrderScreen({required this.restaurant, required this.menuItem});
+
+  @override
+  _OrderScreenState createState() => _OrderScreenState();
+}
+
+class _OrderScreenState extends State<OrderScreen> {
+  int quantity = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    double totalPrice = widget.menuItem.price * quantity;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Order Confirmation'),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            Text(
+              widget.menuItem.name,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 10),
+            Text('From: ${widget.restaurant.name}'),
+            SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text('Quantity: '),
+                IconButton(
+                  icon: Icon(Icons.remove),
+                  onPressed: () {
+                    if (quantity > 1) {
+                      setState(() {
+                        quantity--;
+                      });
+                    }
+                  },
+                ),
+                Text('$quantity'),
+                IconButton(
+                  icon: Icon(Icons.add),
+                  onPressed: () {
+                    setState(() {
+                      quantity++;
+                    });
+                  },
+                ),
+              ],
+            ),
+            SizedBox(height: 20),
+            Text(
+              'Total: \$${totalPrice.toStringAsFixed(2)}',
+              style: TextStyle(fontSize: 20),
+            ),
+            Spacer(),
+            ElevatedButton(
+              child: Text('Place Order'),
+              onPressed: () {
+                _showOrderSuccess(context, totalPrice);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showOrderSuccess(BuildContext context, double totalPrice) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Order Confirmed'),
+        content: Text(
+            'Your order for ${widget.menuItem.name} x$quantity has been placed.\nTotal: \$${totalPrice.toStringAsFixed(2)}'),
+        actions: [
+          TextButton(
+            child: Text('OK'),
+            onPressed: () {
+              Navigator.popUntil(context, (route) => route.isFirst);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
